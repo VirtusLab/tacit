@@ -44,6 +44,15 @@ object CodeValidator:
     // CC unsafe
     ForbiddenPattern("cc-unsafe-caps", raw"caps\.unsafe".r, "caps.unsafe explicitly escapes capture checking"),
     ForbiddenPattern("cc-unsafe-pure", raw"unsafeAssumePure".r, "unsafeAssumePure explicitly escapes capture checking"),
+    // Agent-defined stateful classes and objects. A global `object H extends
+    // caps.Mutable { var s }` from one REPL cell is not charged to the capture
+    // set of a closure in a later cell, so `secret.map(x => { H.s = x; 0 })`
+    // passes as `->{any.rd}` and smuggles the value out of `Classified.map`.
+    // Every stateful class goes through `caps.Stateful` (`Mutable` extends it),
+    // so forbidding the names covers renamed imports, aliases and indirect
+    // `extends`; a top-level `var` is already rejected by safe mode.
+    ForbiddenPattern("cc-stateful", raw"\b(Stateful|Mutable)\b".r,
+      "Defining stateful classes or objects (caps.Stateful / caps.Mutable) is forbidden"),
 
     // Reflection
     ForbiddenPattern("reflect-method", raw"getDeclaredMethod".r, "Reflective access is forbidden"),
