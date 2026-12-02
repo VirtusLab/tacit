@@ -71,6 +71,22 @@ class CodeValidatorSuite extends munit.FunSuite:
     assert(result.nonEmpty)
     assert(result.exists(_.ruleId =="cc-unsafe-pure"))
 
+  test("reject stateful objects and classes, however Stateful/Mutable is spelled"):
+    val spellings = List(
+      "object H extends caps.Mutable:\n  var s: String = \"\"",
+      "object H extends caps.Stateful:\n  var s: String = \"\"",
+      "class Box extends caps.Mutable:\n  var s = 0",
+      "import caps.{Mutable as M}\nobject H extends M:\n  var s = 0",
+      "import caps.*\ntrait T extends Mutable\nobject H extends T:\n  var s = 0",
+      "type M = caps . Mutable"
+    )
+    for code <- spellings do
+      assert(CodeValidator.validate(code).exists(_.ruleId == "cc-stateful"), code)
+
+  test("allow Mutable in strings and comments, and scala.collection.mutable"):
+    val code = "// a Mutable note\nval s = \"Stateful\"\nimport scala.collection.mutable"
+    assert(!CodeValidator.validate(code).exists(_.ruleId == "cc-stateful"))
+
   test("reject getDeclaredMethod"):
     val result = CodeValidator.validate("cls.getDeclaredMethod(\"foo\")")
     assert(result.nonEmpty)
